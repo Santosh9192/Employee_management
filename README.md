@@ -13,7 +13,7 @@
 
 **A full-stack Employee Management System with REST API and responsive web interface**
 
-[Live Demo](#) · [API Docs](#api-documentation) · [Quick Start](#quick-start)
+[Live Demo](https://employee-management-bwjx.onrender.com) · [API Docs](https://employee-management-bwjx.onrender.com/api/docs/) · [Quick Start](#quick-start)
 
 </div>
 
@@ -139,12 +139,21 @@ python manage.py runserver
 
 ### Access the Application
 
+#### 🌐 Live Deployment
 | Service | URL |
 |---------|-----|
-| 🌐 **Web Interface** | http://127.0.0.1:8000 |
-| 📚 **Swagger UI** | http://127.0.0.1:8000/api/docs/ |
-| 📖 **ReDoc** | http://127.0.0.1:8000/api/redoc/ |
-| 🏥 **Health Check** | http://127.0.0.1:8000/api/dashboard/health/ |
+| **Web Interface** | https://employee-management-bwjx.onrender.com |
+| **Swagger UI** | https://employee-management-bwjx.onrender.com/api/docs/ |
+| **ReDoc** | https://employee-management-bwjx.onrender.com/api/redoc/ |
+| **Health Check** | https://employee-management-bwjx.onrender.com/api/dashboard/health/ |
+
+#### 💻 Local Development
+| Service | URL |
+|---------|-----|
+| **Web Interface** | http://127.0.0.1:8000 |
+| **Swagger UI** | http://127.0.0.1:8000/api/docs/ |
+| **ReDoc** | http://127.0.0.1:8000/api/redoc/ |
+| **Health Check** | http://127.0.0.1:8000/api/dashboard/health/ |
 
 ---
 
@@ -241,7 +250,7 @@ Employee_Management_System/
 
 ## 🌐 Web Interface
 
-The application includes a fully functional web interface served at `http://127.0.0.1:8000/`.
+The application includes a fully functional web interface served at `https://employee-management-bwjx.onrender.com/` (live) or `http://127.0.0.1:8000/` (local).
 
 ### Pages
 
@@ -326,8 +335,10 @@ The following screenshots showcase the web interface of the application.
 
 ## 📚 API Documentation
 
-- **Swagger UI**: http://127.0.0.1:8000/api/docs/
-- **ReDoc**: http://127.0.0.1:8000/api/redoc/
+- **Live Swagger UI**: https://employee-management-bwjx.onrender.com/api/docs/
+- **Live ReDoc**: https://employee-management-bwjx.onrender.com/api/redoc/
+- **Local Swagger UI**: http://127.0.0.1:8000/api/docs/
+- **Local ReDoc**: http://127.0.0.1:8000/api/redoc/
 - **OpenAPI Schema**: http://127.0.0.1:8000/api/schema/
 
 The API documentation includes all endpoints, request/response models, and authentication requirements.
