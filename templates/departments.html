@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+{% block title %}Departments - EMS{% endblock %}
+{% block content %}
+<div class="row mb-3">
+    <div class="col-md-6">
+        <h2><i class="bi bi-building me-2"></i> Departments</h2>
+    </div>
+    <div class="col-md-3">
+        <input type="text" id="dept-search" class="form-control form-control-sm" placeholder="Search departments..." aria-label="Search departments">
+    </div>
+    <div class="col-md-3" id="add-dept-btn">
+        <button class="btn btn-primary w-sm fw-semibold" data-bs-toggle="modal" data-bs-target="#deptModal"><i class="bi bi-plus me-1"></i> Add Department</button>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Code</th>
+                        <th>Description</th>
+                        <th style="width: 180px;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="departments-table">
+                    <tr><td colspan="4" class="text-center">Loading departments...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Modal -->
+<div class="modal fade" id="deptModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="deptModalTitle">Add Department</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="dept-form">
+                    <input type="hidden" id="dept-id">
+                    <div class="mb-3">
+                        <label class="form-label">Department Name</label>
+                        <input type="text" class="form-control" id="dept-name" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Department Code</label>
+                        <input type="text" class="form-control" id="dept-code" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Description</label>
+                        <textarea class="form-control" id="dept-desc" rows="3" placeholder="Optional description"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary" onclick="saveDepartment()">Save Department</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+let allDepartments = [];
+
+async function loadDepartments() {
+    const resp = await apiCall('/departments/');
+    if (!resp) return;
+    allDepartments = await resp.json();
+    renderDepartments(allDepartments);
+}
+
+function renderDepartments(data) {
+    const tbody = document.getElementById('departments-table');
+    const search = document.getElementById('dept-search').value.toLowerCase();
+
+    const filtered = data.filter(d =>
+        d.department_name.toLowerCase().includes(search) ||
+        (d.department_code || '').toLowerCase().includes(search) ||
+        (d.description || '').toLowerCase().includes(search)
+    );
+
+    if (!filtered.length) {
+        tbody.innerHTML = '<tr><td colspan="4" class="text-center text-secondary">No departments found</td></tr>';
+        return;
+    }
+
+    let html = '';
+    filtered.forEach(dept => {
+        html += `
+            <tr>
+                <td>${dept.department_name}</td>
+                <td>${dept.department_code}</td>
+                <td>${dept.description || '-'}</td>
+                <td>
+                    <button class="btn btn-sm btn-outline-info me-1" title="View" onclick="viewDepartment(${dept.id})"><i class="bi bi-eye"></i></button>
+                    <button class="btn btn-sm btn-outline-primary admin-hr-only me-1" title="Edit" onclick="editDepartment(${dept.id})"><i class="bi bi-pencil"></i></button>
+                    <button class="btn btn-sm btn-outline-danger admin-hr-only" title="Delete" onclick="deleteDepartment(${dept.id})"><i class="bi bi-trash"></i></button>
+                </td>
+            </tr>
+        `;
+    });
+    tbody.innerHTML = html;
+}
+
+function openDeptModal() {
+    document.getElementById('dept-form').reset();
+    document.getElementById('dept-id').value = '';
+    document.getElementById('deptModalTitle').textContent = 'Add Department';
+}
+
+function editDepartment(id) {
+    const dept = allDepartments.find(d => d.id === id);
+    if (!dept) return;
+
+    document.getElementById('dept-id').value = dept.id;
+    document.getElementById('dept-name').value = dept.department_name;
+    document.getElementById('dept-code').value = dept.department_code;
+    document.getElementById('dept-desc').value = dept.description || '';
+    new bootstrap.Modal(document.getElementById('deptModal')).show();
+    document.getElementById('deptModalTitle').textContent = 'Edit Department';
+}
+
+async function saveDepartment() {
+    const id = document.getElementById('dept-id').value;
+    const payload = {
+        department_name: document.getElementById('dept-name').value,
+        department_code: document.getElementById('dept-code').value,
+        description: document.getElementById('dept-desc').value,
+    };
+
+    const method = id ? 'PUT' : 'POST';
+    const url = id ? '/departments/' + id + '/' : '/departments/';
+    const resp = await apiCall(url, { method, body: JSON.stringify(payload) });
+
+    if (resp && resp.ok) {
+        bootstrap.Modal.getInstance(document.getElementById('deptModal')).hide();
+        showToast('Success', id ? 'Department updated' : 'Department added');
+        loadDepartments();
+    } else {
+        const err = await resp.json();
+        showToast('Error', err.detail || 'Failed to save department', 'error');
+    }
+}
+
+async function deleteDepartment(id) {
+    if (!confirm('Delete this department?')) return;
+    const resp = await apiCall('/departments/' + id + '/', { method: 'DELETE' });
+    if (resp && resp.ok) {
+        showToast('Success', 'Department deleted');
+        loadDepartments();
+    } else {
+        showToast('Error', 'Failed to delete department', 'error');
+    }
+}
+
+document.getElementById('dept-search').addEventListener('input', () => renderDepartments(allDepartments));
+        const isAdminOrHR = isAdminOrHR();
+        document.querySelectorAll('.admin-hr-only').forEach(btn => {
+            btn.style.display = isAdminOrHR ? '' : 'none';
+        });
+        const addBtn = document.getElementById('add-dept-btn');
+        if (addBtn) {
+            addBtn.style.display = isAdminOrHR ? '' : 'none';
+        }
+        const isAdminOrHR = isAdminOrHR();
+        document.querySelectorAll('.admin-hr-only').forEach(btn => {
+            btn.style.display = isAdminOrHR ? '' : 'none';
+        });
+        const addBtn = document.getElementById('add-dept-btn');
+        if (addBtn) {
+            addBtn.style.display = isAdminOrHR ? '' : 'none';
+        }
+document.addEventListener('DOMContentLoaded', loadDepartments);
+</script>
+{% endblock %}

@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+{% block title %}Leave Requests - EMS{% endblock %}
+{% block content %}
+<div class="row mb-3">
+    <div class="col-md-6">
+        <h2><i class="bi bi-envelope me-2"></i> Leave Requests</h2>
+    </div>
+    <div class="col-md-3">
+        <input type="text" id="leave-search" class="form-control form-control-sm" placeholder="Search leaves..." aria-label="Search leaves">
+    </div>
+    <div class="col-md-3" id="request-leave-btn">
+        <button class="btn btn-primary w-sm fw-semibold" data-bs-toggle="modal" data-bs-target="#leaveModal"><i class="bi bi-plus me-1"></i> Request Leave</button>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Employee</th>
+                        <th>Type</th>
+                        <th>Start</th>
+                        <th>End</th>
+                        <th>Status</th>
+                        <th style="width: 220px;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="leaves-table">
+                    <tr><td colspan="6" class="text-center">Loading leave requests...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Modal -->
+<div class="modal fade" id="leaveModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Request Leave</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="leave-form">
+                    <div class="mb-3">
+                        <label class="form-label">Leave Type</label>
+                        <select class="form-select" id="leave-type">
+                            <option value="Casual">Casual</option>
+                            <option value="Sick">Sick</option>
+                            <option value="Earned">Earned</option>
+                            <option value="Unpaid">Unpaid</option>
+                        </select>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Start Date</label>
+                            <input type="date" class="form-control" id="leave-start" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">End Date</label>
+                            <input type="date" class="form-control" id="leave-end" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Reason</label>
+                        <textarea class="form-control" id="leave-reason" rows="3" required placeholder="Reason for leave"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary" onclick="saveLeave()">Submit Request</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+let allLeaves = [];
+
+async function loadLeaves() {
+    const resp = await apiCall('/leaves/');
+    if (!resp) return;
+    const data = await resp.json();
+    allLeaves = data.results || data;
+    renderLeaves(allLeaves);
+}
+
+function renderLeaves(data) {
+    const tbody = document.getElementById('leaves-table');
+    const search = document.getElementById('leave-search').value.toLowerCase();
+
+    const filtered = data.filter(l =>
+        (l.employee_name || '').toLowerCase().includes(search) ||
+        (l.leave_type || '').toLowerCase().includes(search) ||
+        (l.status || '').toLowerCase().includes(search)
+    );
+
+    if (!filtered.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center text-secondary">No leave requests found</td></tr>';
+        return;
+    }
+
+    let html = '';
+    filtered.forEach(l => {
+        const statusClass = l.status === 'Approved' ? 'bg-success' : l.status === 'Rejected' ? 'bg-danger' : l.status === 'Cancelled' ? 'bg-secondary' : 'bg-warning text-dark';
+        html += `
+            <tr>
+                <td>${l.employee_name || l.employee}</td>
+                <td>${l.leave_type}</td>
+                <td>${l.start_date}</td>
+                <td>${l.end_date}</td>
+                <td><span class="badge ${statusClass}">${l.status}</span></td>
+                <td>
+                    ${l.status === 'Pending' ? `
+                        <button class="btn btn-sm btn-outline-danger me-1" title="Cancel" onclick="cancelLeave(${l.id})"><i class="bi bi-x-circle"></i></button>
+                        <button class="btn btn-sm btn-outline-success admin-hr-only me-1" title="Approve" onclick="approveLeave(${l.id})"><i class="bi bi-check-circle"></i></button>
+                        <button class="btn btn-sm btn-outline-danger admin-hr-only" title="Reject" onclick="rejectLeave(${l.id})"><i class="bi bi-x-square"></i></button>
+                    ` : ''}
+                </td>
+            </tr>
+        `;
+    });
+    tbody.innerHTML = html;
+}
+
+function openLeaveModal() {
+    document.getElementById('leave-form').reset();
+}
+
+async function saveLeave() {
+    const payload = {
+        leave_type: document.getElementById('leave-type').value,
+        start_date: document.getElementById('leave-start').value,
+        end_date: document.getElementById('leave-end').value,
+        reason: document.getElementById('leave-reason').value,
+    };
+
+    const resp = await apiCall('/leaves/', { method: 'POST', body: JSON.stringify(payload) });
+
+    if (resp && resp.ok) {
+        bootstrap.Modal.getInstance(document.getElementById('leaveModal')).hide();
+        showToast('Success', 'Leave request submitted');
+        loadLeaves();
+    } else {
+        const err = await resp.json();
+        showToast('Error', err.detail || 'Failed to submit leave request', 'error');
+    }
+}
+
+async function cancelLeave(id) {
+    if (!confirm('Cancel this leave request?')) return;
+    const resp = await apiCall('/leaves/' + id + '/cancel/', { method: 'POST' });
+    if (resp && resp.ok) {
+        showToast('Success', 'Leave request cancelled');
+        loadLeaves();
+    } else {
+        showToast('Error', 'Failed to cancel leave request', 'error');
+    }
+}
+
+async function approveLeave(id) {
+    const resp = await apiCall('/leaves/' + id + '/approve/', { method: 'POST' });
+    if (resp && resp.ok) {
+        showToast('Success', 'Leave request approved');
+        loadLeaves();
+    } else {
+        showToast('Error', 'Failed to approve leave request', 'error');
+    }
+}
+
+async function rejectLeave(id) {
+    const resp = await apiCall('/leaves/' + id + '/reject/', { method: 'POST' });
+    if (resp && resp.ok) {
+        showToast('Success', 'Leave request rejected');
+        loadLeaves();
+    } else {
+        showToast('Error', 'Failed to reject leave request', 'error');
+    }
+}
+
+document.getElementById('leave-search').addEventListener('input', () => renderLeaves(allLeaves));
+        const isAdminOrHR = isAdminOrHR();
+        document.querySelectorAll('.admin-hr-only').forEach(btn => {
+            btn.style.display = isAdminOrHR ? '' : 'none';
+        });
+        const reqBtn = document.getElementById('request-leave-btn');
+        if (reqBtn) {
+            reqBtn.style.display = '';  // Always show for employees
+        }
+document.addEventListener('DOMContentLoaded', loadLeaves);
+</script>
+{% endblock %}

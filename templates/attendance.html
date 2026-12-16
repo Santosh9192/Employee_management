@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+{% block title %}Attendance - EMS{% endblock %}
+{% block content %}
+<div class="row mb-3">
+    <div class="col-md-6">
+        <h2><i class="bi bi-calendar-check me-2"></i> Attendance</h2>
+    </div>
+    <div class="col-md-3">
+        <input type="text" id="att-search" class="form-control form-control-sm" placeholder="Search attendance..." aria-label="Search attendance">
+    </div>
+    <div class="col-md-3" id="add-att-btn">
+        <button class="btn btn-primary w-sm fw-semibold" data-bs-toggle="modal" data-bs-target="#attModal"><i class="bi bi-plus me-1"></i> Add Record</button>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Employee</th>
+                        <th>Date</th>
+                        <th>Check In</th>
+                        <th>Check Out</th>
+                        <th>Status</th>
+                        <th style="width: 180px;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="attendance-table">
+                    <tr><td colspan="6" class="text-center">Loading attendance...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Modal -->
+<div class="modal fade" id="attModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="attModalTitle">Attendance Record</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="att-form">
+                    <input type="hidden" id="att-id">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Employee ID</label>
+                            <input type="number" class="form-control" id="att-employee" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Date</label>
+                            <input type="date" class="form-control" id="att-date" required>
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Check In</label>
+                            <input type="time" class="form-control" id="att-checkin">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Check Out</label>
+                            <input type="time" class="form-control" id="att-checkout">
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Status</label>
+                            <select class="form-select" id="att-status">
+                                <option value="Present">Present</option>
+                                <option value="Absent">Absent</option>
+                                <option value="Half-day">Half-day</option>
+                                <option value="On Leave">On Leave</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Remarks</label>
+                            <textarea class="form-control" id="att-remarks" rows="2" placeholder="Optional remarks"></textarea>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary" onclick="saveAttendance()">Save Record</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+let allAttendance = [];
+
+async function loadAttendance() {
+    const resp = await apiCall('/attendance/');
+    if (!resp) return;
+    const data = await resp.json();
+    allAttendance = data.results || data;
+    renderAttendance(allAttendance);
+}
+
+function renderAttendance(data) {
+    const tbody = document.getElementById('attendance-table');
+    const search = document.getElementById('att-search').value.toLowerCase();
+
+    const filtered = data.filter(a =>
+        (a.employee_name || '').toLowerCase().includes(search) ||
+        (a.attendance_date || '').includes(search) ||
+        (a.status || '').toLowerCase().includes(search)
+    );
+
+    if (!filtered.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center text-secondary">No attendance records found</td></tr>';
+        return;
+    }
+
+    let html = '';
+    filtered.forEach(a => {
+        const statusClass = a.status === 'Present' ? 'bg-success' : a.status === 'Absent' ? 'bg-danger' : 'bg-warning';
+        html += `
+            <tr>
+                <td>${a.employee_name || a.employee}</td>
+                <td>${a.attendance_date}</td>
+                <td>${a.check_in || '-'}</td>
+                <td>${a.check_out || '-'}</td>
+                <td><span class="badge ${statusClass}">${a.status}</span></td>
+                <td>
+                    <button class="btn btn-sm btn-outline-info me-1" title="View" onclick="viewAttendance(${a.id})"><i class="bi bi-eye"></i></button>
+                    <button class="btn btn-sm btn-outline-primary admin-hr-only me-1" title="Edit" onclick="editAttendance(${a.id})"><i class="bi bi-pencil"></i></button>
+                    <button class="btn btn-sm btn-outline-danger admin-hr-only" title="Delete" onclick="deleteAttendance(${a.id})"><i class="bi bi-trash"></i></button>
+                </td>
+            </tr>
+        `;
+    });
+    tbody.innerHTML = html;
+}
+
+function openAttModal() {
+    document.getElementById('att-form').reset();
+    document.getElementById('att-id').value = '';
+    document.getElementById('attModalTitle').textContent = 'Add Attendance Record';
+}
+
+function editAttendance(id) {
+    const a = allAttendance.find(x => x.id === id);
+    if (!a) return;
+
+    document.getElementById('att-id').value = a.id;
+    document.getElementById('att-employee').value = a.employee;
+    document.getElementById('att-date').value = a.attendance_date;
+    document.getElementById('att-checkin').value = a.check_in || '';
+    document.getElementById('att-checkout').value = a.check_out || '';
+    document.getElementById('att-status').value = a.status;
+    document.getElementById('att-remarks').value = a.remarks || '';
+    new bootstrap.Modal(document.getElementById('attModal')).show();
+    document.getElementById('attModalTitle').textContent = 'Edit Attendance Record';
+}
+
+async function saveAttendance() {
+    const id = document.getElementById('att-id').value;
+    const payload = {
+        employee: parseInt(document.getElementById('att-employee').value),
+        attendance_date: document.getElementById('att-date').value,
+        check_in: document.getElementById('att-checkin').value || null,
+        check_out: document.getElementById('att-checkout').value || null,
+        status: document.getElementById('att-status').value,
+        remarks: document.getElementById('att-remarks').value,
+    };
+
+    const method = id ? 'PATCH' : 'POST';
+    const url = id ? '/attendance/' + id + '/' : '/attendance/';
+    const resp = await apiCall(url, { method, body: JSON.stringify(payload) });
+
+    if (resp && resp.ok) {
+        bootstrap.Modal.getInstance(document.getElementById('attModal')).hide();
+        showToast('Success', id ? 'Attendance updated' : 'Attendance added');
+        loadAttendance();
+    } else {
+        const err = await resp.json();
+        showToast('Error', err.detail || 'Failed to save attendance', 'error');
+    }
+}
+
+async function deleteAttendance(id) {
+    if (!confirm('Delete this attendance record?')) return;
+    const resp = await apiCall('/attendance/' + id + '/', { method: 'DELETE' });
+    if (resp && resp.ok) {
+        showToast('Success', 'Attendance record deleted');
+        loadAttendance();
+    } else {
+        showToast('Error', 'Failed to delete attendance', 'error');
+    }
+}
+
+document.getElementById('att-search').addEventListener('input', () => renderAttendance(allAttendance));
+        const isAdminOrHR = isAdminOrHR();
+        document.querySelectorAll('.admin-hr-only').forEach(btn => {
+            btn.style.display = isAdminOrHR ? '' : 'none';
+        });
+        const addBtn = document.getElementById('add-att-btn');
+        if (addBtn) {
+            addBtn.style.display = isAdminOrHR ? '' : 'none';
+        }
+document.addEventListener('DOMContentLoaded', loadAttendance);
+</script>
+{% endblock %}

@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - EMS{% endblock %}
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h2><i class="bi bi-speedometer2 me-2"></i> Dashboard</h2>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-3 col-sm-6 mb-3">
+        <div class="card stat-card h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="flex-grow-1">
+                        <div class="text-primary fs-2 fw-bold"><span id="total-employees">0</span></div>
+                        <h6 class="card-title text-secondary mb-0">Total Employees</h6>
+                    </div>
+                    <div class="bg-primary bg-opacity-10 rounded-circle p-3">
+                        <i class="bi bi-people fs-3 text-primary"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-sm-6 mb-3">
+        <div class="card stat-card h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="flex-grow-1">
+                        <div class="text-success fs-2 fw-bold"><span id="active-employees">0</span></div>
+                        <h6 class="card-title text-secondary mb-0">Active Employees</h6>
+                    </div>
+                    <div class="bg-success bg-opacity-10 rounded-circle p-3">
+                        <i class="bi bi-person-check fs-3 text-success"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-sm-6 mb-3">
+        <div class="card stat-card h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="flex-grow-1">
+                        <div class="text-info fs-2 fw-bold"><span id="pending-leaves">0</span></div>
+                        <h6 class="card-title text-secondary mb-0">Pending Leaves</h6>
+                    </div>
+                    <div class="bg-info bg-opacity-10 rounded-circle p-3">
+                        <i class="bi bi-envelope fs-3 text-info"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-sm-6 mb-3">
+        <div class="card stat-card h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="flex-grow-1">
+                        <div class="text-warning fs-2 fw-bold"><span id="departments">0</span></div>
+                        <h6 class="card-title text-secondary mb-0">Departments</h6>
+                    </div>
+                    <div class="bg-warning bg-opacity-10 rounded-circle p-3">
+                        <i class="bi bi-building fs-3 text-warning"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-3">
+    <div class="col-md-6 mb-3">
+        <div class="card h-100">
+            <div class="card-header bg-gradient-primary text-white py-3">
+                <h6 class="mb-0"><i class="bi bi-calendar-check me-2"></i> Today's Attendance</h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-6 text-center border-end">
+                        <div class="h2 fw-bold text-primary mb-0"><span id="present-count">0</span></div>
+                        <div class="text-secondary small">Present</div>
+                    </div>
+                    <div class="col-6 text-center">
+                        <div class="h2 fw-bold text-danger mb-0"><span id="absent-count">0</span></div>
+                        <div class="text-secondary small">Absent</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 mb-3">
+        <div class="card h-100">
+            <div class="card-header bg-gradient-secondary text-white py-3">
+                <h6 class="mb-0"><i class="bi bi-person-badge me-2"></i> Leave Status</h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-4 text-center border-end">
+                        <div class="h3 fw-bold text-warning mb-0"><span id="half-day-count">0</span></div>
+                        <div class="text-secondary small">Half Day</div>
+                    </div>
+                    <div class="col-4 text-center border-end">
+                        <div class="h3 fw-bold text-info mb-0"><span id="on-leave-count">0</span></div>
+                        <div class="text-secondary small">On Leave</div>
+                    </div>
+                    <div class="col-4 text-center">
+                        <div class="h3 fw-bold text-secondary mb-0"><span id="total-leave-count">0</span></div>
+                        <div class="text-secondary small">Total Pending</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-3">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h6 class="mb-0"><i class="bi bi-envelope me-2"></i> Recent Leave Requests</h6>
+                <a href="/leaves/" class="btn btn-sm btn-outline-primary">View All</a>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>Employee</th>
+                                <th>Leave Type</th>
+                                <th>Start Date</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recent-leaves">
+                            <tr><td colspan="4" class="text-center">Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+async function loadDashboard() {
+    const overviewResp = await apiCall('/dashboard/overview/');
+    if (!overviewResp) return;
+    const overview = await overviewResp.json();
+    document.getElementById('total-employees').textContent = overview.total_employees || 0;
+    document.getElementById('active-employees').textContent = overview.active_employees || 0;
+    document.getElementById('departments').textContent = overview.total_departments || 0;
+
+    const attResp = await apiCall('/dashboard/attendance/');
+    if (!attResp) return;
+    const att = await attResp.json();
+    document.getElementById('present-count').textContent = att.today_present || 0;
+    document.getElementById('absent-count').textContent = att.today_absent || 0;
+    document.getElementById('half-day-count').textContent = att.today_half_day || 0;
+    document.getElementById('on-leave-count').textContent = att.today_on_leave || 0;
+
+    const leavesResp = await apiCall('/dashboard/leaves/');
+    if (!leavesResp) return;
+    const leaves = await leavesResp.json();
+    document.getElementById('pending-leaves').textContent = leaves.pending_leaves || 0;
+    document.getElementById('total-leave-count').textContent = leaves.pending_leaves || 0;
+
+    loadRecentLeaves();
+}
+
+async function loadRecentLeaves() {
+    const resp = await apiCall('/leaves/');
+    if (!resp) return;
+    const responseData = await resp.json();
+    const data = responseData.results ? responseData : { results: responseData };
+    const tbody = document.getElementById('recent-leaves');
+    if (!data.results || data.results.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" class="text-center text-secondary">No leave requests</td></tr>';
+        return;
+    }
+    let html = '';
+    data.results.slice(0, 5).forEach(item => {
+        html += `<tr>
+            <td>${item.employee_name || 'N/A'}</td>
+            <td>${item.leave_type || 'N/A'}</td>
+            <td>${item.start_date || 'N/A'}</td>
+            <td><span class="badge ${item.status === 'Approved' ? 'bg-success' : item.status === 'Rejected' ? 'bg-danger' : 'bg-warning text-dark'}">${item.status || 'N/A'}</span></td>
+        </tr>`;
+    });
+    tbody.innerHTML = html;
+}
+
+document.addEventListener('DOMContentLoaded', loadDashboard);
+</script>
+{% endblock %}

@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Login - EMS{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-5">
+        <div class="card mt-5">
+            <div class="card-body p-4">
+                <div class="text-center mb-4">
+                    <i class="bi bi-people-fill fs-1 text-primary"></i>
+                    <h3 class="card-title mt-2">Login</h3>
+                    <p class="text-secondary">Sign in to your account</p>
+                </div>
+                <form id="login-form">
+                    <div class="mb-3">
+                        <label class="form-label">Username</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-person"></i></span>
+                            <input type="text" class="form-control" id="username" placeholder="Enter your username" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Password</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-lock"></i></span>
+                            <input type="password" class="form-control" id="password" placeholder="Enter your password" required>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100 py-2">Login</button>
+                </form>
+                <p class="text-center mt-3 text-secondary">
+                    Don't have an account? <a href="/register/" class="text-decoration-none">Register here</a>
+                </p>
+                <div id="error-msg" class="alert alert-danger mt-3" style="display:none;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+document.getElementById('login-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const username = document.getElementById('username').value;
+    const password = document.getElementById('password').value;
+    const resp = await fetch('/api/auth/login/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password })
+    });
+    const data = await resp.json();
+    if (resp.ok) {
+        localStorage.setItem('access_token', data.access);
+        localStorage.setItem('refresh_token', data.refresh);
+        localStorage.setItem('username', username);
+        localStorage.setItem('user-roles', JSON.stringify(data.roles || []));
+        localStorage.setItem('is-admin', data.is_admin || false);
+        localStorage.setItem('is-hr', data.is_hr || false);
+        window.location.href = '/';
+    } else {
+        const err = document.getElementById('error-msg');
+        err.textContent = data.detail || 'Invalid credentials';
+        err.style.display = 'block';
+    }
+});
+</script>
+{% endblock %}

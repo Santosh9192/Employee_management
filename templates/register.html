@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Register - EMS{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card mt-5">
+            <div class="card-body p-4">
+                <div class="text-center mb-4">
+                    <i class="bi bi-person-plus fs-1 text-primary"></i>
+                    <h3 class="card-title mt-2">Create Account</h3>
+                    <p class="text-secondary">Register for a new account</p>
+                </div>
+                <form id="register-form">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Username</label>
+                            <input type="text" class="form-control" id="username" placeholder="Choose a username" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Email</label>
+                            <input type="email" class="form-control" id="email" placeholder="your@email.com" required>
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">First Name</label>
+                            <input type="text" class="form-control" id="first_name" placeholder="First name">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Last Name</label>
+                            <input type="text" class="form-control" id="last_name" placeholder="Last name">
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Password</label>
+                            <input type="password" class="form-control" id="password" placeholder="Min 8 characters" required minlength="8">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Confirm Password</label>
+                            <input type="password" class="form-control" id="password2" placeholder="Repeat password" required minlength="8">
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100 py-2">Register</button>
+                </form>
+                <p class="text-center mt-3 text-secondary">
+                    Already have an account? <a href="/login/" class="text-decoration-none">Login here</a>
+                </p>
+                <div id="error-msg" class="alert alert-danger mt-3" style="display:none;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+document.getElementById('register-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const payload = {
+        username: document.getElementById('username').value,
+        email: document.getElementById('email').value,
+        first_name: document.getElementById('first_name').value,
+        last_name: document.getElementById('last_name').value,
+        password: document.getElementById('password').value,
+        password2: document.getElementById('password2').value,
+    };
+
+    if (payload.password !== payload.password2) {
+        const err = document.getElementById('error-msg');
+        err.textContent = 'Passwords do not match';
+        err.style.display = 'block';
+        return;
+    }
+
+    const resp = await fetch('/api/auth/register/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+    });
+    const data = await resp.json();
+    if (resp.ok) {
+        window.location.href = '/login/';
+    } else {
+        const err = document.getElementById('error-msg');
+        err.textContent = JSON.stringify(data);
+        err.style.display = 'block';
+    }
+});
+</script>
+{% endblock %}

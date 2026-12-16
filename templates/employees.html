@@ -1,0 +1,240 @@
+{% extends "base.html" %}
+{% block title %}Employees - EMS{% endblock %}
+{% block content %}
+<div class="row mb-3">
+    <div class="col-md-6">
+        <h2><i class="bi bi-people me-2"></i> Employees</h2>
+    </div>
+    <div class="col-md-3">
+        <input type="text" id="emp-search" class="form-control form-control-sm" placeholder="Search employees..." aria-label="Search employees">
+    </div>
+    <div class="col-md-3" id="add-employee-btn">
+        <button class="btn btn-primary w-sm fw-semibold" data-bs-toggle="modal" data-bs-target="#employeeModal"><i class="bi bi-plus me-1"></i> Add Employee</button>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Code</th>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Department</th>
+                        <th>Designation</th>
+                        <th>Status</th>
+                        <th style="width: 180px;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="employees-table">
+                    <tr><td colspan="7" class="text-center">Loading employees...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Modal -->
+<div class="modal fade" id="employeeModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="employeeModalTitle">Add Employee</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="employee-form">
+                    <input type="hidden" id="emp-id">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Employee Code</label>
+                            <input type="text" class="form-control" id="emp-code" required>
+                        </div>
+
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">First Name</label>
+                            <input type="text" class="form-control" id="emp-first" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Last Name</label>
+                            <input type="text" class="form-control" id="emp-last" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Email</label>
+                        <input type="email" class="form-control" id="emp-email" required>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Department ID</label>
+                            <input type="number" class="form-control" id="emp-dept" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Designation</label>
+                            <input type="text" class="form-control" id="emp-designation" required>
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Date of Joining</label>
+                            <input type="date" class="form-control" id="emp-joining" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Employment Type</label>
+                            <select class="form-select" id="emp-type">
+                                <option value="Full-time">Full-time</option>
+                                <option value="Part-time">Part-time</option>
+                                <option value="Contract">Contract</option>
+                                <option value="Intern">Intern</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Employment Status</label>
+                        <select class="form-select" id="emp-status">
+                            <option value="Active">Active</option>
+                            <option value="Inactive">Inactive</option>
+                            <option value="Resigned">Resigned</option>
+                        </select>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary" onclick="saveEmployee()">Save Employee</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+let allEmployees = [];
+
+async function loadEmployees() {
+    const resp = await apiCall('/employees/');
+    if (!resp) return;
+    const data = await resp.json();
+    allEmployees = data.results || data;
+    renderEmployees(allEmployees);
+}
+
+function renderEmployees(data) {
+    const tbody = document.getElementById('employees-table');
+    const search = document.getElementById('emp-search').value.toLowerCase();
+
+    const filtered = data.filter(e => 
+        e.employee_code.toLowerCase().includes(search) ||
+        `${e.first_name} ${e.last_name}`.toLowerCase().includes(search) ||
+        e.email.toLowerCase().includes(search) ||
+        (e.department_name || '').toLowerCase().includes(search)
+    );
+
+    if (!filtered.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="text-center text-secondary">No employees found</td></tr>';
+        return;
+    }
+
+    let html = '';
+    filtered.forEach(emp => {
+        const statusClass = emp.employment_status === 'Active' ? 'bg-success' : 'bg-secondary';
+        html += `
+            <tr>
+                <td>${emp.employee_code}</td>
+                <td>${emp.first_name} ${emp.last_name}</td>
+                <td>${emp.email}</td>
+                <td>${emp.department_name || emp.department || '-'}</td>
+                <td>${emp.designation}</td>
+                <td><span class="badge ${statusClass}">${emp.employment_status}</span></td>
+                <td>
+                    <button class="btn btn-sm btn-outline-info me-1" title="View" onclick="viewEmployee(${emp.id})"><i class="bi bi-eye"></i></button>
+                    <button class="btn btn-sm btn-outline-primary me-1 admin-hr-only" title="Edit" onclick="editEmployee(${emp.id})"><i class="bi bi-pencil"></i></button>
+                    <button class="btn btn-sm btn-outline-danger admin-hr-only" title="Delete" onclick="deleteEmployee(${emp.id})"><i class="bi bi-trash"></i></button>
+                </td>
+            </tr>
+        `;
+    });
+    tbody.innerHTML = html;
+}
+
+function openEmployeeModal() {
+    document.getElementById('employee-form').reset();
+    document.getElementById('emp-id').value = '';
+    document.getElementById('employeeModalTitle').textContent = 'Add Employee';
+}
+
+function editEmployee(id) {
+    const emp = allEmployees.find(e => e.id === id);
+    if (!emp) return;
+
+    document.getElementById('emp-id').value = emp.id;
+    document.getElementById('emp-code').value = emp.employee_code;
+    document.getElementById('emp-first').value = emp.first_name;
+    document.getElementById('emp-last').value = emp.last_name;
+    document.getElementById('emp-email').value = emp.email;
+    document.getElementById('emp-dept').value = emp.department;
+    document.getElementById('emp-designation').value = emp.designation;
+    document.getElementById('emp-joining').value = emp.date_of_joining;
+    document.getElementById('emp-type').value = emp.employment_type;
+    document.getElementById('emp-status').value = emp.employment_status;
+    new bootstrap.Modal(document.getElementById('employeeModal')).show();
+    document.getElementById('employeeModalTitle').textContent = 'Edit Employee';
+}
+
+async function saveEmployee() {
+    const id = document.getElementById('emp-id').value;
+    const payload = {
+        employee_code: document.getElementById('emp-code').value,
+        first_name: document.getElementById('emp-first').value,
+        last_name: document.getElementById('emp-last').value,
+        email: document.getElementById('emp-email').value,
+        department: parseInt(document.getElementById('emp-dept').value),
+        designation: document.getElementById('emp-designation').value,
+        date_of_joining: document.getElementById('emp-joining').value,
+        employment_type: document.getElementById('emp-type').value,
+        employment_status: document.getElementById('emp-status').value,
+    };
+
+    const method = id ? 'PUT' : 'POST';
+    const url = id ? '/employees/' + id + '/' : '/employees/';
+    const resp = await apiCall(url, { method, body: JSON.stringify(payload) });
+
+    if (resp && resp.ok) {
+        bootstrap.Modal.getInstance(document.getElementById('employeeModal')).hide();
+        showToast('Success', id ? 'Employee updated' : 'Employee added');
+        loadEmployees();
+    } else {
+        const err = await resp.json();
+        showToast('Error', err.detail || 'Failed to save employee', 'error');
+    }
+}
+
+async function deleteEmployee(id) {
+    if (!confirm('Delete this employee?')) return;
+    const resp = await apiCall('/employees/' + id + '/', { method: 'DELETE' });
+    if (resp && resp.ok) {
+        showToast('Success', 'Employee deleted');
+        loadEmployees();
+    } else {
+        showToast('Error', 'Failed to delete employee', 'error');
+    }
+}
+
+document.getElementById('emp-search').addEventListener('input', () => renderEmployees(allEmployees));
+        // Toggle edit/delete buttons based on role
+        const isAdminOrHR = isAdminOrHR();
+        document.querySelectorAll('.admin-hr-only').forEach(btn => {
+            btn.style.display = isAdminOrHR ? '' : 'none';
+        });
+        // Show Add Employee only for admin/HR
+        const addBtn = document.getElementById('add-employee-btn');
+        if (addBtn) {
+            addBtn.style.display = isAdminOrHR ? '' : 'none';
+        }
+document.addEventListener('DOMContentLoaded', loadEmployees);
+</script>
+{% endblock %}
